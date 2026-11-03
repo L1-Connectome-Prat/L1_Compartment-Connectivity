@@ -1,116 +1,153 @@
-# L1 Compartment Connectivity
+# Neuropil Compartments of the First-Instar Drosophila Brain
 
-Neuropil compartment wiring, synaptic density, and lineage innervation in the
-first-instar *Drosophila* larval (L1) connectome. Characterizes how the ~60
-brain compartments connect to each other and how individual neuron lineages
-distribute their synapses across the neuropil.
+This repository accompanies Sections 2 and 3 of the first-instar (L1) *Drosophila* connectome.
 
-## Overview
+## Aim
 
-The pipeline aggregates per-neuron synapse tables (from `L1_Neuron-Typing`) and
-compartment volumes (from `L1_Compartment-Atlas`) into compartment-level
-connectivity matrices and lineage innervation profiles. Core outputs:
+The neuropil of the first-instar larva is divided by the lineage tracts. In the electron-microscopy volume (and in light microscopy images) these bundles are the synapse-poor zones between dense synaptic clouds, and those zones form the boundaries of the major domains (compartments) in the brain. Thus, the delineation of a compartment uses three structural features:
 
-- **Compartment Connectivity** — directed, weighted wiring diagram between all
-  Level 1 and Level 2 compartments, normalized by presynaptic (PSD) and
-  postsynaptic (T-bar) statistics
-- **Synaptic Density** — T-bar and PSD counts normalized by compartment volume,
-  revealing hot spots of input and output connectivity
-- **Lineage Innervation** — (Lineage × Compartment) innervation matrices for
-  central brain and VNC lineages, separated by axonal outputs (T-bars),
-  dendritic inputs (PSDs), and dendrite-only views
-- **Lineage Focusness** — Shannon entropy, Simpson/HHI index, and breadth /
-  hierarchy ratios quantifying how narrowly each lineage targets the neuropil
-- **Sensory Innervation** — specialized innervation analysis for S-* and
-  BolwigsAxon lineages at Level 2 resolution
+- The contrast in synaptic density between a synaptic cloud and the tract channel beside it
+- The specific lineage tract(s) that forms the boundary
+- The innervation pattern of the lineages that enter the compartment
 
-## Pipeline
+Compartment meshes are produced in `L1_Compartment-Atlas`, and the assignment of each synapse to a mesh is produced in `L1_Neuron-Typing`. This repository counts those synapses into directed weights between compartments, divides the counts by mesh volume, and draws the figures of the atlas.
 
-Scripts are intended to run sequentially; each builds on prior outputs.
+Twelve Level 1 compartments are named in each hemisphere:
 
-| # | Script | Purpose |
-|---|--------|---------|
-| 1 | `compartment_connectivity.py` | Aggregate per-neuron synapse tables into pairwise (source → target) compartment connectivity weights at Level 1 and Level 2. See [Connectivity Weight](#connectivity-weight) below. |
-| 2 | `compartment_density.py` | Compute T-bar and PSD synaptic densities per compartment, normalized by compartment volume from `L1_Compartment-Atlas` STL meshes. |
-| 3 | `lineage_focusness.py` | Build (Lineage × Compartment) innervation matrices for non-sensory lineages at Level 1 and Level 2 (T-bars, PSDs, dendrite-PSDs); compute focusness metrics. See [Focusness Metrics](#focusness-metrics) below. Dendrite view uses PSD-only; Ward clustering applied for row reordering. |
-| 4 | `sensory_innervation.py` | Specialized (Lineage × Compartment) analysis for S-* and BolwigsAxon lineages at Level 2; row-normalized with Ward clustering. |
+- Antennal lobe (AL)
+- Lateral accessory lobe (LAL)
+- Ventromedial cerebrum (VMC)
+- Superior medial protocerebrum (SMP)
+- Superior lateral protocerebrum (SLP)
+- Ventrolateral protocerebrum (VLP)
+- Anterior inferior protocerebrum (IPA)
+- Lateral-medial inferior protocerebrum (IPLM)
+- Posterior inferior protocerebrum (IPP)
+- Tritocerebrum (TR)
+- Larval optic neuropil (LON)
+- Mushroom body (MB)
 
-Shared utilities:
-- `_compartment_palette.py` — canonical compartment orderings and color palettes
-  (`COMP_HEX`, `COMP_ORDER`) used across all figures and notebooks.
-- `viz/heatmap.py` — reusable `plot_connectivity_heatmap()` for Ward-clusterable,
-  normalizable connectivity heatmaps.
+The tables also contain the subesophageal and ventral-nerve-cord segments (maxillary neuromere (`MXneu`) through abdominal segment A9 (`A9neu`)). Each segment is delineated using the entry portal of `Lineage 00` as its posterior boundary.
+
+The lateral accessory lobe is an example of a Level 2 division. The DALd tract marks its dorso-posterior limit and the BAmv1/2 tract its ventro-posterior and lateral margins, and the five domains inside that boundary are medial (`LALm`), core-dorsal (`LALcd`), core-ventral (`LALcv`), lateral-dorsal (`LALld`), and lateral-ventral (`LALlv`).
+
+## Guide to the Repository
+
+| Item | Path |
+| --- | --- |
+| Figure 2 | `Notebooks/Figure_02_Compartment-Connectivity.ipynb`, exported as `Figures/Figure_02/Figure_02_Panels.pdf` |
+| Level 1 weights | `Analysis_Outputs/Connectivity/Compartment_Connectivity_level1.parquet` |
+| Level 2 weights | `Analysis_Outputs/Connectivity/Compartment_Connectivity_level2.parquet` |
+| Level 2 connectivity | `Figures/Figure_02/Figure_02_Supplementary-02_Level2-Brain-Connectivity.pdf` and `Figure_02_Supplementary-03_Level2-VNC-Connectivity.pdf` |
+| Weight distributions | `Figures/Figure_02/Figure_02_Supplementary-04_Level1-vs-Level2-Distributions.pdf` and `Figure_02_Supplementary-05_Central-Brains-vs-to-VNC-Distributions.pdf` |
+| Synaptic density | `Analysis_Outputs/Density/` and `Figures/Figure_02/Figure_02_Supplementary-06_Compartment-Synaptic-Density.pdf` |
+| Lateral accessory lobe | `Data_Helpers/LAL-Neurons/` and `Data_Helpers/Tracts/` |
+| Figure 3 | `Notebooks/Figure_03_Lineage-Innervation-Level1.ipynb`, exported as `Figures/Figure_03/Figure_03.pdf` |
+| Lineage focusness | `Analysis_Outputs/Lineage_Innervation-Focusness/Lineage_Focusness_level1.parquet` |
+| Figure 3 supplements | `Figures/Figure_03/` |
+| Sensory bundles | `Analysis_Outputs/Sensory_Innervation/` |
+
+In the connectivity tables, compartment names end in `_Left` or `_Right`. Lineage matrices use `_Ipsi` and `_Contra` relative to the lineage.
+
+At Level 1 the mushroom body is split into `MB-CA`, `MB-ACA`, and `MB-sansCA` for clarity of input, output, and local processing in the structure. The lateral horn (`LH`) is a Level 2 compartment. At Level 1, it is embedded in the `SLP`. Subesophageal and nerve-cord names end in `neu`.
+
+`Data_Helpers/Tracts/BAmv12_Right_Tract.stl` and `Data_Helpers/Tracts/DALd_Right_Tract.stl` are the BAmv1/2 and DALd tract meshes.
 
 ## Connectivity Weight
 
-For a source compartment $s$ and target compartment $t$, the weight is defined
-over the set of neurons $\mathcal{S}$ shared between the two compartments (i.e.
-neurons with at least one PSD in $s$ and at least one T-bar fragment in $t$):
+For a source compartment $(s)$ and a target compartment $(t)$, the weight is the input the shared neurons collect in $s$, scaled by the fraction of the output in $t$ that those neurons account for.
 
-$$w(s \to t) = \left(\sum_{i \in \mathcal{S}} \text{PSDs}_i(s)\right) \times \frac{\displaystyle\sum_{i \in \mathcal{S}} \text{TBars}_i(t)}{\displaystyle\sum_{j \in t} \text{TBars}_j(t)}$$
+$$
+w(s \rightarrow t) = \left(\sum_{i \in \mathcal{S}} \mathrm{PSDs}_i(s)\right) \times \frac{\sum_{i \in \mathcal{S}} \mathrm{TBars}_i(t)}{\sum_{j \in t} \mathrm{TBars}_j(t)}
+$$
 
-The first term is the total postsynaptic count in the source compartment
-contributed by shared neurons — a measure of how much input they receive there.
-The second term is the fraction of total output in the target compartment that
-those same neurons account for, normalizing by the **total number of T-bars
-across all neurons in the target compartment**. Together the weight captures
-how strongly neurons that are postsynaptic in $s$ collectively drive output
-in $t$, normalized for the overall synaptic load of $t$.
+| Term | Column | Meaning |
+| --- | --- | --- |
+| $s$ | `Source_Compartment` | Compartment the signal leaves |
+| $t$ | `Target_Compartment` | Compartment the signal enters |
+| $\mathcal{S}$ | — | Neurons with at least one postsynaptic density in $s$ and a fragment in $t$ |
+| $\displaystyle\sum_{i \in \mathcal{S}} \mathrm{PSDs}_{i}(s)$ | `Source_PSDs` | Postsynaptic densities those neurons collect in $s$ |
+| $\displaystyle\sum_{i \in \mathcal{S}} \mathrm{TBars}_{i}(t)$ | `Target_TBars` | T-bars those neurons contribute in $t$ |
+| $\displaystyle\sum_{j \in t} \mathrm{TBars}_{j}(t)$ | `Total_TBars` | T-bars of every neuron with a fragment in $t$ |
+| $w(s \rightarrow t)$ | `Weight` | `Source_PSDs` × `Target_TBars` / `Total_TBars` |
 
-## Focusness Metrics
+Pairs with an empty $\mathcal{S}$ are omitted. Intrinsic connectivity (within a compartment) follows the same rule.
 
-Each row of a (Lineage × Compartment) innervation matrix is row-normalized to
-sum to 1, giving a probability distribution $\mathbf{p}$ over compartments.
-Focusness metrics are then computed from $\mathbf{p}$ per lineage:
+The density tables in `Analysis_Outputs/Density/` have the following columns.
 
-| Metric | Formula | Interpretation |
-|--------|---------|----------------|
-| Shannon Entropy | $H = -\sum_i p_i \ln p_i$ | Overall spread; 0 = one compartment, $\ln N$ = uniform |
-| $N_\text{eff}^H$ | $\exp(H)$ | Effective number of compartments under entropy |
-| Simpson Index | $D = \sum_i p_i^2$ | Dominance; 1 = one compartment, $1/N$ = uniform |
-| $N_\text{eff}^D$ | $1/D$ | Effective number of compartments under Simpson |
-| Hierarchy | $N_\text{eff}^H \;/\; N_\text{eff}^D$ | Shape of the distribution: 1 = uniform, $> 1$ = one dominant compartment with a tail |
-| Breadth Ratio | $N_\text{eff}^H(\text{TBars}) \;/\; N_\text{eff}^H(\text{PSDs})$ | Whether axonal outputs span more compartments than dendritic inputs |
-| Hierarchy Ratio | $\text{Hierarchy}(\text{TBars}) \;/\; \text{Hierarchy}(\text{PSDs})$ | Whether outputs are more hierarchically concentrated than inputs |
+| Column | Definition |
+| --- | --- |
+| `Compartment` | Name, with the side suffix |
+| `Num_PSDs`, `Num_TBars` | Postsynaptic densities and T-bars in the compartment |
+| `Volume` | Mesh volume |
+| `Vol_Norm` | `Volume` divided by the largest volume |
+| `PSD_Vol_Norm`, `TBar_Vol_Norm` | Count per unit volume, times 10⁹ |
 
-$N_\text{eff}^H$ and $N_\text{eff}^D$ both measure the effective number of
-compartments a lineage innervates, but weight the tail differently: $N_\text{eff}^H$
-is sensitive to rare compartments, while $N_\text{eff}^D$ is dominated by the
-strongest ones. Their ratio (Hierarchy) therefore captures distribution shape
-independently of breadth — a lineage with one strong target and many weak ones
-has high Hierarchy, while a lineage spread evenly across a few compartments has
-Hierarchy near 1.
+## Innervation Measures
 
-## Figures
+Each innervation matrix has a `Lineage` row and one column per compartment. A cell is the fraction $p_{c}$ of that lineage’s synapses in compartment $c$, after the hemispheric average. Zeros are omitted from the entropy sum $(ln)$. Columns of the focusness tables are prefixed `PSDs_` or `TBars_`. The dendrite tables carry only the `PSDs_` columns. In the ratios below, the subscript names the synapse class.
 
-Each notebook generates a set of main and supplementary panels saved to `Figures/`.
+| Column | Formula | Definition |
+| --- | --- | --- |
+| `PSDs_Entropy`, `TBars_Entropy` | $H = -\sum_{p_{c}>0} p_{c} \ln p_{c}$ | Shannon entropy of the row |
+| `PSDs_Entropy_Neff`, `TBars_Entropy_Neff` | $e^{H}$ | Effective number of compartments (lineage breadth) |
+| `PSDs_Simpson`, `TBars_Simpson` | $\lambda = \sum_{c} p_{c}^{2}$ | Simpson index |
+| `PSDs_Simpson_Neff`, `TBars_Simpson_Neff` | $1/\lambda$ | Reciprocal of the Simpson index |
+| `PSDs_Hierarchy`, `TBars_Hierarchy` | $h = e^{H}/(1/\lambda)$ | 1 for one compartment or an even spread, higher when one compartment dominates |
+| `Breadth_Ratio` | $e^{H_{\mathrm{TBars}}}/e^{H_{\mathrm{PSDs}}}$ | Above 1 when outputs cover more compartments than inputs |
+| `Hierarchy_Ratio` | $h_{\mathrm{TBars}}/h_{\mathrm{PSDs}}$ | Above 1 when outputs are more concentrated than inputs |
 
-| Notebook | Output |
-|----------|--------|
-| `Figure_02_Compartment-Connectivity.ipynb` | Synapse cloud projection, LAL anatomy, Level 1 connectivity heatmap, Level 2 brain / VNC connectivity (5 supplementary panels) |
-| `Figure_02_Compartment-Synaptic-Density.ipynb` | Volume-normalized synaptic density per compartment |
-| `Figure_03_Lineage-Innervation-Level1.ipynb` | Lineage × compartment innervation at Level 1; threshold sensitivity supplementary |
-| `Figure_03_Lineage-Innervation-Level2.ipynb` | Lineage × compartment innervation at Level 2; T-bars, PSDs, and VNC segments |
-| `Figure_03_Sensory-Innervation.ipynb` | Sensory lineage innervation heatmaps (T-bars + PSDs) |
+## Analysis Pipeline
 
-## Directory Structure
+Compartment labels come from the synapse tables in `L1_Neuron-Typing`. `PROJECTS_HOME` points at the directory that contains `L1_Compartment-Connectivity`, `L1_Neuron-Typing`, and `L1_Compartment-Atlas`. The figure notebooks read the parquet files in `Analysis_Outputs/` and the order arrays in `Data_Helpers/`. 
+
+**Connectivity.** `Scripts/compartment_connectivity.py` reads `Synapse-by-Neuron_level1.parquet` and `Synapse-by-Neuron_level2.parquet` from `$PROJECTS_HOME/L1_Neuron-Typing/Analysis_Outputs/Synapses/` and writes the weight defined above to `Analysis_Outputs/Connectivity/`. Run it from the repository root.
+
+```
+python Scripts/compartment_connectivity.py
+```
+
+**Density.** `Scripts/compartment_density.py` sums T-bars and postsynaptic densities in the same tables and divides each sum by the compartment mesh volume. Mesh paths come from `Level1.npy` and `Level2.npy` in `L1_Compartment-Atlas`. It writes `Analysis_Outputs/Density/Compartment_Density_level1.parquet` and `Compartment_Density_level2.parquet`. Run it from the repository root.
+
+```
+python Scripts/compartment_density.py
+```
+
+**Lineage innervation.** `Scripts/lineage_focusness.py` reads the `Synapse-by-Lineage` tables and the fragment tables from the same `Synapses/` directory. Sensory lineages (`S-` and `BolwigsAxon`) and `Unbound` lineages are excluded. Compartments are labeled ipsilateral or contralateral from the lineage’s hemisphere, the hemispheres are averaged, and each lineage is normalized. 
+For each level the script writes the innervation matrices and the focusness tables under `Analysis_Outputs/Lineage_Innervation-Focusness/`. Run it from the repository root.
+
+```
+python Scripts/lineage_focusness.py
+```
+
+**Sensory innervation.** `Scripts/sensory_innervation.py` repeats that collapse and normalization at Level 2 for sensory bundles (`S-` or `BolwigsAxon`). It writes `Analysis_Outputs/Sensory_Innervation/Sensory_Innervation_TBars_level2.parquet` and `Sensory_Innervation_PSDs_level2.parquet`. Run it from the repository root.
+
+```
+python Scripts/sensory_innervation.py
+```
+
+**Figures.** The notebooks in `Notebooks/` are run from that directory. They read the parquet files above and the order arrays in `Data_Helpers/`. The compartment-connectivity notebook also reads the central-brain synapse cloud and the lateral-accessory-lobe meshes from `L1_Compartment-Atlas`, plus the skeletons and tract meshes in `Data_Helpers/`. The notebooks write the PDFs in `Figures/Figure_02/` and `Figures/Figure_03/`.
+
+## Requirements
+
+Tables and figures use pandas, NumPy, matplotlib, seaborn, and SciPy. Parquet files are written with PyArrow. Skeleton geometry uses navis. The synapse-cloud panel uses Open3D. Panel labels use `place_panel_label` from `prats_helpers`. STL meshes are read with `connectome_analysis_claude`.
+
+`PROJECTS_HOME` is required. The checkout is expected at `$PROJECTS_HOME/L1_Compartment-Connectivity`. External inputs are:
+
+- `$PROJECTS_HOME/L1_Neuron-Typing` (the per-neuron and per-lineage synapse tables under `Analysis_Outputs/Synapses/`)
+- `$PROJECTS_HOME/L1_Compartment-Atlas` (the mesh lists, the compartment meshes, and `Central-Brain_Compartments/Central_Brain_Synapses.pcd`)
+
+The code is released under the GNU General Public License, version 3. The full text is in `LICENSE`.
+
+## Repository Layout
 
 ```
 L1_Compartment-Connectivity/
-  Scripts/                            # Analysis scripts (+ viz/ subfolder)
-  Notebooks/                          # Figure generation notebooks
-  Data_Helpers/                       # Reference orderings, palettes, and morphologies
-    Compartment_Colors_Level1.pkl
-    Compartment_Order_*.npy
-    Lineages_*.npy
-    LAL-Neurons/                      # SWC morphology files
-    Tracts/                           # STL mesh files
-  Analysis_Outputs/
-    Connectivity/                     # Compartment connectivity matrices (Level 1 & 2)
-    Density/                          # Synaptic density tables (Level 1 & 2)
-    Lineage_Innervation-Focusness/    # Innervation matrices + focusness metrics
-    Sensory_Innervation/              # Sensory lineage innervation matrices
-  Figures/
-    Figure_02/                        # Compartment connectivity & density figures
-    Figure_03/                        # Lineage innervation figures
+  Scripts/                  # Connectivity, density, lineage-innervation, and sensory-innervation scripts
+  Notebooks/                # Figure 2 and Figure 3 notebooks
+  Data_Helpers/             # Heatmap orderings, the Level 1 color map, descending and second-order lineage lists, lateral-accessory-lobe skeletons, and tract meshes
+  Analysis_Outputs/         # Committed tables: Connectivity, Density, Lineage_Innervation-Focusness, and Sensory_Innervation
+  Figures/Figure_02/        # Level 1 panels, Level 2 connectivity, weight distributions, and synaptic density
+  Figures/Figure_03/        # Lineage innervation and its supplements, including the sensory bundles
+  LICENSE                   # GNU GPL v3
 ```
