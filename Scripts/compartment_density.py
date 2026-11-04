@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import os
 
-import connectome_analysis_claude as ca
+import connectome_analysis as ca
 
 #------------------------------------------------------------------------------
 SCALE  = 1e9

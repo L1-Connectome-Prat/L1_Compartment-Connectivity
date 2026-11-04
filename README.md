@@ -130,7 +130,7 @@ python Scripts/sensory_innervation.py
 
 ## Requirements
 
-Tables and figures use pandas, NumPy, matplotlib, seaborn, and SciPy. Parquet files are written with PyArrow. Skeleton geometry uses navis. The synapse-cloud panel uses Open3D. Panel labels use `place_panel_label` from `prats_helpers`. STL meshes are read with `connectome_analysis_claude`.
+Tables and figures use pandas, NumPy, matplotlib, seaborn, and SciPy. Parquet files are written with PyArrow. Skeleton geometry uses navis. The synapse-cloud panel uses Open3D. Panel labels use `place_panel_label` from `prats_helpers`. STL meshes are read with `connectome_analysis`.
 
 `PROJECTS_HOME` is required. The checkout is expected at `$PROJECTS_HOME/L1_Compartment-Connectivity`. External inputs are:
 
